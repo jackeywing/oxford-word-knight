@@ -133,6 +133,7 @@
    * 系数各自不同是因为两边的分数量纲不同，不是笔误。
    *
    * 第一批 11 个：show last even left pass eye should shall would wrong try
+   * 第四批 2 个：lost mistake
    * 第三批 3 个：made after her
    * 第二批 16 个：different reading content idea detail august sauce shape
    *              now at answer mean time begin succeed along
@@ -143,6 +144,7 @@
     'different', 'reading', 'content', 'idea', 'detail', 'august', 'sauce', 'shape',
     'now', 'at', 'answer', 'mean', 'time', 'begin', 'succeed', 'along',
     'made', 'after', 'her', 'water',
+    'lost', 'mistake',
   ]);
 
   /* ─────────── 押韵词族 ───────────
@@ -176,6 +178,13 @@
   ]);
   const EVERY_BOOST = 10.0;
 
+  /* ─────────── 最高优先级 ───────────
+   * 词库 900+ 时，2 个词就算加满权重也只能占百分之零点几——
+   * 摊不开是数学问题，不是系数问题。所以单开一档，只给用户最近点名要的词。
+   */
+  const TOP_WORDS = new Set(['lost', 'mistake']);
+  const TOP_BOOST = 24.0;
+
   /* 统一的词汇加权入口：高频词 + 押韵词族，两边加成叠加。
      三处生成器（音节 / 拼读 / 视觉词）都调这一个函数，避免各写一份系数。 */
   function wordBoost(w) {
@@ -185,6 +194,7 @@
     if (RHYME_FAMILY.has(k)) b += RHYME_BOOST;
     if (ST_BLEND.has(k)) b += ST_BOOST;
     if (EVERY_FAMILY.has(k)) b += EVERY_BOOST;
+    if (TOP_WORDS.has(k)) b += TOP_BOOST;
     return b;
   }
 
