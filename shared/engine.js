@@ -904,5 +904,7 @@
     charactersIn, characterLabel, syllabify, syllableCount, phonemesOf, weightedPick, cardWord, norm,
     gradeAnswer, buildFeedback, learningDeltas, buildProfile, buildRecommendation,
     isAISound, PHONEME_BOOST, CONFUSABLE_GRAPHEMES, FOCUS_WORDS,
+    /* 下面这些只给 validate-content.js 做体检用，前端不依赖 */
+    wordBoost, RHYME_FAMILY, ST_BLEND, EVERY_FAMILY, TOP_WORDS: (typeof TOP_WORDS !== 'undefined' ? TOP_WORDS : new Set()),
   };
 });
