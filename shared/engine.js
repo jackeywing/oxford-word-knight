@@ -182,7 +182,7 @@
    * 词库 900+ 时，2 个词就算加满权重也只能占百分之零点几——
    * 摊不开是数学问题，不是系数问题。所以单开一档，只给用户最近点名要的词。
    */
-  const TOP_WORDS = new Set(['lost', 'mistake', 'after', 'before']);
+  const TOP_WORDS = new Set(['lost', 'mistake', 'after', 'before', 'other']);
   const TOP_BOOST = 48.0;
 
   /* 统一的词汇加权入口：高频词 + 押韵词族，两边加成叠加。
@@ -200,6 +200,19 @@
 
   /** 音素加权表：数值 = 相对权重倍数，1 = 不加权 */
   const PHONEME_BOOST = { '/aɪ/': 4.5 };   // igh 专项：3.4 → 4.5
+
+  /* ─────────── 浊音 th（/ð/）───────────
+   * th 有两种读音：/θ/（think, tooth）和 /ð/（this, brother）。
+   * 引擎里的 th 规则教的是 /θ/，如果把 /ð/ 词混进它的题池，
+   * 等于一边告诉孩子"th 发 /θ/"，一边让他听 /ð/——教错了。
+   * 这里列出 /ð/ 词，从 th 规则的候选里排除。
+   */
+  const VOICED_TH = new Set([
+    'the', 'this', 'that', 'these', 'those', 'they', 'them', 'their', 'theirs',
+    'there', 'then', 'than', 'though', 'although', 'weather', 'mother', 'father',
+    'brother', 'other', 'another', 'together', 'either', 'neither', 'rather',
+    'breathe', 'with', 'feather', 'leather', 'wither', 'smooth', 'clothe', 'worthy',
+  ]);
 
   /** 可能混淆的拼写组合（用于干扰项，逼孩子真的分辨音而不是猜形） */
   const CONFUSABLE_GRAPHEMES = {
@@ -664,7 +677,9 @@
       const candidates = [];
       for (const p of PHONEME_PATTERNS) {
         if (p.grapheme.length < 2) continue;
-        const hits = bank.filter((r) => norm(r.word).includes(p.grapheme));
+        let hits = bank.filter((r) => norm(r.word).includes(p.grapheme));
+        // th 规则只教 /θ/，把浊音 /ð/ 词排除，否则音和规则对不上
+        if (p.grapheme === 'th') hits = hits.filter((r) => !VOICED_TH.has(norm(r.word)));
         if (hits.length >= 2) candidates.push({ p, hits });
       }
       if (!candidates.length) return makeSyllableCard(player, level, character);
@@ -788,9 +803,11 @@
     function makeSightWordCard(player) {
       // 全池加权：错过的词权重高，高频词（rank 小）略高，其余均匀
       const pool = SIGHT_WORDS.map(([word, rank, zh]) => ({ word, rank, zh, err: errOf(player, word) }));
+      /* 视觉词池只有 ~200 个词，比全库小五倍，同一档加权在这里会被放大五倍。
+         所以这里对 wordBoost 设上限，避免一个 TOP_WORDS 词把整轮闪卡统治掉。 */
       const target = weightedPick(pool, (x) => 1 + x.err * 6 + 6 / Math.max(1, x.rank)
         + priorityWeight(x.word) * 1.6
-        + wordBoost(x.word));
+        + Math.min(wordBoost(x.word), 10.0));
 
       const others = SIGHT_WORDS.filter(([w]) => w !== target.word)
         .sort(() => Math.random() - 0.5).slice(0, 3).map(([, , zh]) => zh);
