@@ -72,7 +72,10 @@
     { phoneme: '/ɔɪ/', grapheme: 'oy', articulation: '从 /ɔ/ 滑到 /ɪ/，和 oi 同音，多出现在词尾', example: 'boy', kind: 'vowel' },
     { phoneme: '/ɑː/', grapheme: 'ar', articulation: '嘴张大，舌后缩', example: 'car', kind: 'vowel' },
     { phoneme: '/ɔː/', grapheme: 'or', articulation: '圆唇，舌后缩', example: 'fork', kind: 'vowel' },
-    { phoneme: '/ɜː/', grapheme: 'er', articulation: '舌放在口腔中央不动，嘴角微松，像短促的「呃」', example: 'her', kind: 'vowel' },
+    /* er 在词尾几乎都是弱读 /ə/（water, brother, after），只有重读时才读 /ɜː/（her, term）。
+       原来标 /ɜː/ 并拿 her 当例子，但池子里 47 个词有 23 个读 /ə/——等于教错一半。
+       这里按多数情况标 /ə/，重读的情况在 articulation 里补一句，不推翻它。 */
+    { phoneme: '/ə/', grapheme: 'er', articulation: '舌头平放在口腔中央，嘴巴轻轻张开，像很轻很短的「呃」。注意：her、term 这类重读时才读长一点的 /ɜː/', example: 'water', kind: 'vowel' },
     { phoneme: '/ɜː/', grapheme: 'ir', articulation: '和 er 同音，但拼写不同：ir 多在词中，如 bird / girl', example: 'bird', kind: 'vowel' },
     { phoneme: '/ɜː/', grapheme: 'ur', articulation: '和 er 同音，常见于词中，如 hurt / turn', example: 'turn', kind: 'vowel' },
     { phoneme: '/ʃ/', grapheme: 'sh', articulation: '嘴唇微前突，气流摩擦，不振动声带', example: 'ship', kind: 'consonant' },
@@ -734,7 +737,16 @@
        * 一旦本轮有本人台词的候选，它们就会被整个排除，权重再高也抽不到。
        */
       const boostedHits = hits.filter((r) => wordBoost(r.word) > 0 && !ownHits.includes(r));
-      const preferred = (ownHits.length + boostedHits.length) ? ownHits.concat(boostedHits) : hits;
+      /*
+       * 本人台词优先，但池子太小就别独占。
+       * Floppy 只有「Floppy had a fright in the dark.」这一条 igh 句子，
+       * 一旦独占，整条规则的题池就塌缩成 fright 一个词——实测占到拼读题的 10%。
+       * 少于 3 条时不独占，退回该规则的完整词池。
+       */
+      const preferOwn = ownHits.length >= 3;
+      const preferred = preferOwn
+        ? ownHits.concat(boostedHits)
+        : (hits.length ? hits.concat(boostedHits.filter((r) => !hits.includes(r))) : hits);
       const hitsSingle = preferred.filter((r) => /^[a-z]+$/i.test(String(r.word).trim()));
       const poolSingle = bank.filter((r) => /^[a-z]+$/i.test(String(r.word).trim()));
       const usePool = hitsSingle.length >= 2 ? hitsSingle : (preferred.length ? preferred : poolSingle);

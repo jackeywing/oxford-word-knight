@@ -145,12 +145,10 @@ const PRON_EXCEPTIONS = {
       'feather', 'leather', 'smooth', 'worthy'],
   },
   er: {
-    label: '/ɜː/ 重读，但多数词实际是 /ə/ 弱读',
-    words: ['teacher', 'driver', 'farmer', 'monster', 'water', 'brother', 'sister',
-      'mother', 'father', 'other', 'over', 'never', 'ever', 'under', 'after',
-      'letter', 'number', 'winter', 'summer', 'paper', 'tiger', 'flower', 'tower',
-      'wonder', 'answer', 'together', 'feather', 'ruler', 'whisper', 'butter',
-      'spider', 'ladder', 'rubber', 'finger', 'danger'],
+    /* 规则已改标 /ə/（词尾弱读，匹配池里 47 词中的绝大多数）。
+       现在只剩少数重读 /ɜː/ 的词是例外。 */
+    label: '规则标 /ə/，但下列词重读为 /ɜː/',
+    words: ['her', 'term', 'person', 'perfect', 'service', 'germ', 'fern', 'certainly'],
   },
 };
 
