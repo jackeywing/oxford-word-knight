@@ -182,7 +182,7 @@
    * 词库 900+ 时，2 个词就算加满权重也只能占百分之零点几——
    * 摊不开是数学问题，不是系数问题。所以单开一档，只给用户最近点名要的词。
    */
-  const TOP_WORDS = new Set(['lost', 'mistake', 'after']);
+  const TOP_WORDS = new Set(['lost', 'mistake', 'after', 'before']);
   const TOP_BOOST = 48.0;
 
   /* 统一的词汇加权入口：高频词 + 押韵词族，两边加成叠加。
