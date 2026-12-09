@@ -683,6 +683,13 @@
         let hits = bank.filter((r) => norm(r.word).includes(p.grapheme));
         // th 规则只教 /θ/，把浊音 /ð/ 词排除，否则音和规则对不上
         if (p.grapheme === 'th') hits = hits.filter((r) => !VOICED_TH.has(norm(r.word)));
+        /*
+         * igh 规则只教 /aɪ/（light, night, high）。
+         * 但 eight / weigh / weight 里的 igh 属于 eigh，读 /eɪ/。
+         * 按字符匹配会把它们收进来，等于让孩子听 /eɪt/ 却被告知"igh 发 /aɪ/"。
+         * 这里只从这条规则里排除——词本身仍在词库，音节题、视觉词题照样出现。
+         */
+        if (p.grapheme === 'igh') hits = hits.filter((r) => !/eigh/.test(norm(r.word)));
         if (hits.length >= 2) candidates.push({ p, hits });
       }
       if (!candidates.length) return makeSyllableCard(player, level, character);
@@ -726,7 +733,9 @@
             const cs = charactersIn(r.sentence);
             return cs.length === 0 || cs.includes(character);
           });
-        const wide = full.filter((r) => norm(r.word).includes(chosen.p.grapheme));
+        let wide = full.filter((r) => norm(r.word).includes(chosen.p.grapheme));
+        // 跨级取词会把刚才排除的 eigh 词重新捞回来，这里要再过滤一次
+        if (chosen.p.grapheme === 'igh') wide = wide.filter((r) => !/eigh/.test(norm(r.word)));
         if (wide.length >= 2) hits = wide;
       }
 

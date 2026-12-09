@@ -144,6 +144,12 @@ const PRON_EXCEPTIONS = {
       'other', 'another', 'together', 'either', 'neither', 'rather', 'breathe', 'with',
       'feather', 'leather', 'smooth', 'worthy'],
   },
+  igh: {
+    /* 规则标 /aɪ/（light, night, high），但 eigh 读 /eɪ/。
+       引擎已用 /eigh/ 正则从这条规则里排除，词本身仍在词库。 */
+    label: '规则标 /aɪ/，但下列词的 igh 属于 eigh，读 /eɪ/',
+    words: ['eight', 'weigh', 'weight', 'neighbour', 'sleigh', 'freight'],
+  },
   er: {
     /* 规则已改标 /ə/（词尾弱读，匹配池里 47 词中的绝大多数）。
        现在只剩少数重读 /ɜː/ 的词是例外。 */
@@ -160,13 +166,13 @@ for (const p of E.PHONEME_PATTERNS) {
   const exc = PRON_EXCEPTIONS[p.grapheme];
   let bad = exc ? pool.filter((r) => exc.words.includes(r.w)) : [];
   /* th 已经在引擎里用 VOICED_TH 排除了，这里不能再报成"未修复" */
-  const alreadyFixed = p.grapheme === 'th';
+  const alreadyFixed = ['th', 'igh'].includes(p.grapheme);
   if (alreadyFixed) bad = bad.filter(() => false);
   const flag = bad.length ? '⚠' : ' ';
   console.log(`  ${flag} ${p.grapheme.padEnd(5)} ${p.phoneme.padEnd(7)} 池 ${String(pool.length).padStart(3)} 词` + (bad.length ? `  读音不符 ${bad.length}` : ''));
   if (alreadyFixed) {
     const total = exc ? pool.filter((r) => exc.words.includes(r.w)).length : 0;
-    console.log(`       ✅ 已用 VOICED_TH 排除 ${total} 个 /ð/ 词，不会进这个规则`);
+    console.log(`       ✅ 已按读音排除 ${total} 个词，不会进这个规则`);
   }
   if (bad.length) {
     ruleIssues++;
