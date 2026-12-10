@@ -144,6 +144,12 @@ const PRON_EXCEPTIONS = {
       'other', 'another', 'together', 'either', 'neither', 'rather', 'breathe', 'with',
       'feather', 'leather', 'smooth', 'worthy'],
   },
+  eigh: {
+    /* 规则标 /eɪ/（eight, weigh, neighbour），
+       height /haɪt/ 和 sleight /slaɪt/ 是仅有的两个例外，已在引擎中排除。 */
+    label: '规则标 /eɪ/，但下列词是例外',
+    words: ['height', 'heighten', 'heights', 'sleight'],
+  },
   igh: {
     /* 规则标 /aɪ/（light, night, high），但 eigh 读 /eɪ/。
        引擎已用 /eigh/ 正则从这条规则里排除，词本身仍在词库。 */
@@ -166,7 +172,7 @@ for (const p of E.PHONEME_PATTERNS) {
   const exc = PRON_EXCEPTIONS[p.grapheme];
   let bad = exc ? pool.filter((r) => exc.words.includes(r.w)) : [];
   /* th 已经在引擎里用 VOICED_TH 排除了，这里不能再报成"未修复" */
-  const alreadyFixed = ['th', 'igh'].includes(p.grapheme);
+  const alreadyFixed = ['th', 'igh', 'eigh'].includes(p.grapheme);
   if (alreadyFixed) bad = bad.filter(() => false);
   const flag = bad.length ? '⚠' : ' ';
   console.log(`  ${flag} ${p.grapheme.padEnd(5)} ${p.phoneme.padEnd(7)} 池 ${String(pool.length).padStart(3)} 词` + (bad.length ? `  读音不符 ${bad.length}` : ''));

@@ -56,6 +56,9 @@
 
   const PHONEME_PATTERNS = [
     { phoneme: '/aɪ/', grapheme: 'igh', articulation: '嘴张开滑动到 /i/，像 "I"', example: 'night', kind: 'vowel' },
+    /* eigh 四个字母合起来读 /eɪ/（eight, weigh, weight, neighbour）。
+       例外只有 height /haɪt/ 和 sleight /slaɪt/，在候选筛选处排除。 */
+    { phoneme: '/eɪ/', grapheme: 'eigh', articulation: 'e i g h 四个字母合起来读 /eɪ/，和字母 A 的名字一样', example: 'eight', kind: 'vowel' },
     { phoneme: '/iː/', grapheme: 'ee', articulation: '嘴角向两边拉平，长音', example: 'see', kind: 'vowel' },
     { phoneme: '/iː/', grapheme: 'ea', articulation: '嘴角向两边拉平，长音', example: 'tea', kind: 'vowel' },
     { phoneme: '/uː/', grapheme: 'oo', articulation: '嘴唇收圆前突', example: 'moon', kind: 'vowel' },
@@ -673,6 +676,16 @@
           })
         : all;
       if (bank.length < 4) bank = all;
+      /*
+       * eigh 族词（eight / eighteen / eighty / eighth / weigh / weight / neighbour）
+       * 全部在 G1，而关卡大多在 G2。不跨级取词的话，这条规则连
+       * hits.length >= 2 的候选门槛都过不了，永远出不了题。
+       */
+      const crossBank = wordsInBank('').filter((r) => r.sentence)
+        .filter((r) => {
+          const cs = charactersIn(r.sentence);
+          return !character || cs.length === 0 || cs.includes(character);
+        });
       const isOwnLine = (r) => !!character && charactersIn(r.sentence).includes(character);
       const weak = weakPhonemes(player) || [];
       const weakMap = new Map(weak.map((w) => [w.phoneme, w.error_weight]));
@@ -680,7 +693,8 @@
       const candidates = [];
       for (const p of PHONEME_PATTERNS) {
         if (p.grapheme.length < 2) continue;
-        let hits = bank.filter((r) => norm(r.word).includes(p.grapheme));
+        let hits = (p.grapheme === 'eigh' ? crossBank : bank)
+          .filter((r) => norm(r.word).includes(p.grapheme));
         // th 规则只教 /θ/，把浊音 /ð/ 词排除，否则音和规则对不上
         if (p.grapheme === 'th') hits = hits.filter((r) => !VOICED_TH.has(norm(r.word)));
         /*
@@ -690,6 +704,8 @@
          * 这里只从这条规则里排除——词本身仍在词库，音节题、视觉词题照样出现。
          */
         if (p.grapheme === 'igh') hits = hits.filter((r) => !/eigh/.test(norm(r.word)));
+        // eigh 规则只教 /eɪ/；height /haɪt/ 和 sleight /slaɪt/ 是仅有的两个例外
+        if (p.grapheme === 'eigh') hits = hits.filter((r) => !/height|sleight/i.test(norm(r.word)));
         if (hits.length >= 2) candidates.push({ p, hits });
       }
       if (!candidates.length) return makeSyllableCard(player, level, character);
@@ -712,13 +728,16 @@
       const ighRule = candidates.find((c) => c.p.grapheme === 'igh');
       const illRule = candidates.find((c) => c.p.grapheme === 'ill');
       const stRule = candidates.find((c) => c.p.grapheme === 'st');
+      const eighRule = candidates.find((c) => c.p.grapheme === 'eigh');
       const FORCE_IGH_RATE = 0.45;
       const FORCE_ILL_RATE = 0.15;   // -ill 词族：和 still 押韵的一组，连着练才有迁移
       const FORCE_ST_RATE = 0.15;    // st- 词首连缀：start / stop / street
+      const FORCE_EIGH_RATE = 0.05;  // eigh 读 /eɪ/：eight / weigh / neighbour
       const roll = Math.random();
       const chosen = (ighRule && roll < FORCE_IGH_RATE) ? ighRule
         : (illRule && roll < FORCE_IGH_RATE + FORCE_ILL_RATE) ? illRule
         : (stRule && roll < FORCE_IGH_RATE + FORCE_ILL_RATE + FORCE_ST_RATE) ? stRule
+        : (eighRule && roll < FORCE_IGH_RATE + FORCE_ILL_RATE + FORCE_ST_RATE + FORCE_EIGH_RATE) ? eighRule
         : weightedPick(scored, (x) => x.score);
 
       /*
